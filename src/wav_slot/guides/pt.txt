@@ -1,12 +1,15 @@
 WAV Slot
 
-Substitua um trecho gravado dentro de um PCM WAV mantendo o restante do arquivo byte a byte. O resultado tem a mesma quantidade de sample frames de áudio e o mesmo tamanho de arquivo. Cada sample frame reúne uma amostra de todos os canais no mesmo instante.
+Substitua parte de um PCM WAV preservando sua duração e todos os bytes fora do intervalo selecionado. Um sample frame contém uma amostra de cada canal de áudio no mesmo instante.
 
-Experimente o exemplo após instalar a partir do diretório de origem:
+Instalação e teste
+Requer Python 3.11 ou posterior. Instale em um ambiente virtual com `python -m pip install .` a partir do diretório do código-fonte ou use `python -m pip install ./FILE.whl` para um wheel baixado. O gerador do exemplo está no arquivo de código-fonte e no repositório.
+
   python examples/make_demo.py demo
   wav-slot patch demo/master.wav demo/pickup.wav -o demo/final.wav --frames 12345 23456
   wav-slot verify demo/master.wav demo/final.wav --frames 12345 23456
 
-Use --seconds START END para indicar o tempo em decimais ou --frames START END para posições exatas de sample frame. A posição final de sample frame fica fora do intervalo. Os arquivos WAV de entrada devem ter formatos PCM inteiros correspondentes. Por padrão, o trecho de substituição precisa ter exatamente a mesma duração. Use --fit pad para um trecho mais curto ou --fit trim para um mais longo. As transições graduais opcionais permanecem dentro do intervalo selecionado.
+Use seu próprio áudio
+Execute `wav-slot info FILE` nos dois arquivos de entrada. Use formatos PCM inteiros correspondentes para o master e o pickup. O sample frame final não é incluído. `--seconds START END` também aceita tempo decimal. Use `--fit pad` para uma gravação mais curta ou `--fit trim` para uma mais longa. Os fades solicitados permanecem dentro do intervalo. Use `--force` somente para substituir um arquivo de saída existente. Não altere os arquivos de entrada durante a operação.
 
-Consulte README.txt para ver a instalação, os formatos compatíveis e os detalhes do relatório.
+A verificação compara os bytes fora do intervalo selecionado, inclusive os metadados WAV. Ouça a gravação substituta separadamente para avaliar a edição. Revise os metadados antes de compartilhar o resultado.

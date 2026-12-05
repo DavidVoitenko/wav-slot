@@ -1,6 +1,12 @@
 WAV SLOT
 ========
 
+Download the wheel or source archive from the latest release.
+  https://github.com/DavidVoitenko/wav-slot/releases/latest
+
+Read the full guides in 15 languages.
+  https://github.com/DavidVoitenko/wav-slot/tree/main/src/wav_slot/guides
+
 Replace one interval in a PCM WAV without shifting the rest of the track.
 WAV Slot copies the source container and keeps every byte outside the selected
 sample frames. This is useful when dialogue, subtitles, or edit notes already
@@ -11,6 +17,9 @@ Install and try
 ---------------
 Requires Python 3.11 or later. No runtime dependencies. Run within a Python
 virtual environment.
+To install a downloaded wheel, use `python -m pip install ./FILE.whl`.
+Replace FILE.whl with the downloaded filename.
+The repository and source archive contain the example files.
 
   git clone https://github.com/DavidVoitenko/wav-slot.git
   cd wav-slot
@@ -28,6 +37,11 @@ A sample frame contains one sample for each channel. Intervals are zero-based
 with an exclusive end. Use --frames START END for exact positions. You can use
 --seconds START END for non-negative decimal seconds rounded to the nearest
 sample frame, with ties rounded up. Run wav-slot info FILE to inspect a file.
+
+Check the sample rate, channels and sample width of both inputs.
+
+  wav-slot info demo/master.wav
+  wav-slot info demo/pickup.wav
 
 The supported container is little-endian RIFF/WAVE with uncompressed integer
 PCM, 8, 16, 24 or 32 bits per sample. Replacement and master must match in

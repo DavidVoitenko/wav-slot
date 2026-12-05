@@ -1,12 +1,18 @@
 WAV Slot
+========
 
-Remplacez une prise enregistrée dans un PCM WAV tout en conservant le reste du fichier à l’octet près. Le résultat conserve le même nombre de trames d’échantillons audio et la même longueur de fichier. Chaque trame d’échantillons contient, au même instant, un échantillon de chacun des canaux.
+Remplacez une partie d’un fichier WAV PCM en préservant sa durée et chaque octet hors de l’intervalle choisi. Une trame d’échantillons contient simultanément un échantillon de chaque canal audio.
 
-Essayez l’exemple après l’installation depuis le répertoire source :
+Installer et essayer
+--------------------
+Python 3.11 ou ultérieur est requis. Dans un environnement virtuel, installez depuis le répertoire source avec `python -m pip install .` ou un fichier wheel téléchargé avec `python -m pip install ./FILE.whl`. Le générateur d’exemple est dans l’archive source et le dépôt.
+
   python examples/make_demo.py demo
   wav-slot patch demo/master.wav demo/pickup.wav -o demo/final.wav --frames 12345 23456
   wav-slot verify demo/master.wav demo/final.wav --frames 12345 23456
 
-Utilisez --seconds START END pour un temps décimal, ou --frames START END pour des positions exactes de trame d’échantillons. La position de fin de la trame d’échantillons est exclue de l’intervalle. Les WAV d’entrée doivent avoir des formats PCM entiers identiques. Par défaut, la prise de remplacement doit avoir exactement la même durée. Utilisez --fit pad pour une prise plus courte ou --fit trim pour une prise plus longue. Les fondus facultatifs restent dans la plage sélectionnée.
+Utiliser vos fichiers audio
+---------------------------
+Exécutez `wav-slot info FILE` sur les deux entrées. Le master et le pickup doivent utiliser des formats PCM entiers identiques. La trame de fin est exclue. `--seconds START END` accepte les temps décimaux. Utilisez `--fit pad` pour une prise plus courte ou `--fit trim` pour une plus longue. Les fondus demandés restent dans l’intervalle. Utilisez `--force` uniquement pour remplacer une sortie existante. Ne modifiez pas les entrées pendant l’opération.
 
-Consultez README.txt pour l’installation, les formats pris en charge et les détails du rapport.
+La vérification compare les octets hors de l’intervalle, y compris les métadonnées WAV. Écoutez séparément le remplacement pour évaluer le montage. Vérifiez les métadonnées avant de partager le résultat.

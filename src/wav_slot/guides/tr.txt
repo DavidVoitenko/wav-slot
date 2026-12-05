@@ -1,12 +1,18 @@
 WAV Slot
+========
 
-Dosyanın geri kalanını bayt bayt aynı tutarak PCM WAV içindeki kayıtlı bir konuşma satırını değiştirin. Sonuçta sample frame sayısı ve dosya uzunluğu aynı kalır. Her sample frame, tüm kanallardan aynı anda alınan birer örnek içerir.
+Bir PCM WAV dosyasının bir bölümünü değiştirirken süresini ve seçilen aralığın dışındaki her baytı koruyun. Bir örnek karesi, aynı anda her ses kanalından bir örnek içerir.
 
-Kaynak dizinden kurduktan sonra örneği deneyin:
+Kurulum ve deneme
+-----------------
+Python 3.11 veya üzeri gerekir. Sanal ortamda kaynak dizininden `python -m pip install .` komutuyla kurun; indirilmiş bir wheel için `python -m pip install ./FILE.whl` komutunu kullanın. Örnek oluşturucu kaynak arşivinde ve depoda bulunur.
+
   python examples/make_demo.py demo
   wav-slot patch demo/master.wav demo/pickup.wav -o demo/final.wav --frames 12345 23456
   wav-slot verify demo/master.wav demo/final.wav --frames 12345 23456
 
-Ondalık zaman için --seconds START END, kesin sample frame konumları için --frames START END kullanın. Bitiş frame'i aralığa dahil değildir. Girdi WAV dosyalarının integer PCM biçimleri eşleşmelidir. Varsayılan olarak yeni kayıt tam olarak aynı uzunlukta olmalıdır. Daha kısa kayıt için --fit pad, daha uzun kayıt için --fit trim kullanın. İsteğe bağlı fade'ler seçilen pencerenin içinde kalır.
+Kendi sesinizi kullanın
+-----------------------
+Her iki girdi için de `wav-slot info FILE` komutunu çalıştırın. Master ve pickup dosyalarında eşleşen tamsayı PCM biçimleri kullanın. Bitiş karesi aralığa dahil değildir. `--seconds START END` ondalıklı zamanı da kabul eder. Daha kısa bir kayıt için `--fit pad`, daha uzun bir kayıt için `--fit trim` kullanın. İstenen fade'ler aralığın içinde kalır. Mevcut bir çıktıyı değiştirmek için `--force` seçeneğini kullanın. İşlem sırasında girdileri değiştirmeyin.
 
-Kurulum, desteklenen biçimler ve rapor ayrıntıları için README.txt dosyasına bakın.
+Doğrulama, WAV üst verileri dahil seçilen aralığın dışındaki baytları karşılaştırır. Düzenlemeyi değerlendirmek için değiştirilen bölümü ayrıca dinleyin. Sonucu paylaşmadan önce üst verileri gözden geçirin.

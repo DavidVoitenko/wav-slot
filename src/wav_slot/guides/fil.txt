@@ -1,12 +1,18 @@
 WAV Slot
+========
 
-Palitan ang naitalang linya sa loob ng PCM WAV habang pinananatiling eksaktong byte-for-byte ang natitirang bahagi ng file. Magkapareho ang bilang ng sample frame at haba ng file sa resulta. Bawat sample frame ay may tig-iisang sample mula sa bawat channel na kinuha sa iisang sandali.
+Palitan ang bahagi ng PCM WAV habang pinananatili ang tagal nito at bawat byte sa labas ng piniling pagitan. May isang sample mula sa bawat audio channel sa parehong oras ang isang sample frame.
 
-Pagkatapos mag-install mula sa source directory, subukan ang sample:
+Mag-install at sumubok
+----------------------
+Kailangan ang Python 3.11 o mas bago. Mag-install sa isang virtual environment gamit ang `python -m pip install .` mula sa source directory, o ang `python -m pip install ./FILE.whl` para sa na-download na wheel. Nasa source archive at repository ang example generator.
+
   python examples/make_demo.py demo
   wav-slot patch demo/master.wav demo/pickup.wav -o demo/final.wav --frames 12345 23456
   wav-slot verify demo/master.wav demo/final.wav --frames 12345 23456
 
-Gamitin ang --seconds START END para sa oras na decimal, o --frames START END para sa eksaktong posisyon ng sample frame. Hindi kasama ang end frame sa saklaw. Dapat magkatugma ang integer PCM format ng mga input WAV. Bilang default, dapat eksaktong magkapareho ang haba ng ipapalit na recording. Gamitin ang --fit pad para sa mas maikling take o --fit trim para sa mas mahabang take. Mananatili sa loob ng napiling window ang mga opsyonal na fade.
+Gamitin ang sarili mong audio
+-----------------------------
+Patakbuhin ang `wav-slot info FILE` sa parehong input. Gumamit ng magkatugmang integer PCM format para sa master at pickup. Hindi kasama ang end frame. Tumatanggap din ng decimal na oras ang `--seconds START END`. Gamitin ang `--fit pad` para sa mas maikling take o ang `--fit trim` para sa mas mahabang take. Mananatili sa loob ng pagitan ang mga fade na hiniling. Gamitin lang ang `--force` para palitan ang dati nang output. Huwag baguhin ang mga input habang isinasagawa ang operasyon.
 
-Tingnan ang README.txt para sa pag-install, mga suportadong format, at detalye ng ulat.
+Inihahambing ng beripikasyon ang mga byte sa labas ng piniling pagitan, kabilang ang WAV metadata. Pakinggan nang hiwalay ang ipinalit na bahagi para masuri ang edit. Suriin ang metadata bago ibahagi ang resulta.

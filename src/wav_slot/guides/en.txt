@@ -1,12 +1,18 @@
 WAV Slot
+========
 
-Replace a recorded line inside a PCM WAV while keeping the rest of the file byte for byte. The result has the same sample frame count and file length. A sample frame contains one sample from every channel.
+Replace part of a PCM WAV while preserving its duration and every byte outside the selected interval. A sample frame contains one sample from every audio channel at the same time.
 
-Try the sample after installing from the source directory:
+Install and try
+---------------
+Requires Python 3.11 or later. Install in a virtual environment with `python -m pip install .` from the source directory, or `python -m pip install ./FILE.whl` for a downloaded wheel. The example generator is in the source archive and repository.
+
   python examples/make_demo.py demo
   wav-slot patch demo/master.wav demo/pickup.wav -o demo/final.wav --frames 12345 23456
   wav-slot verify demo/master.wav demo/final.wav --frames 12345 23456
 
-Use --seconds START END for decimal time, or --frames START END for exact frame positions. The end frame is exclusive. The input WAVs must have matching integer PCM formats. The default requires a replacement of exactly the same length. Use --fit pad for a shorter take or --fit trim for a longer one. Optional fades stay inside the selected window.
+Use your own audio
+------------------
+Run `wav-slot info FILE` on both inputs. Use matching integer PCM formats for the master and pickup. The end frame is exclusive. `--seconds START END` also accepts decimal time. Use `--fit pad` for a shorter take or `--fit trim` for a longer take. Requested fades stay inside the interval. Use `--force` only to replace an existing output. Keep inputs unchanged during the operation.
 
-See README.txt for installation, supported formats, and report details.
+Verification compares bytes outside the selected interval, including WAV metadata. Listen to the replacement separately to assess the edit. Review metadata before sharing the result.

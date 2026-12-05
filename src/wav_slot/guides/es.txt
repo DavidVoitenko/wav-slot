@@ -1,12 +1,15 @@
 WAV Slot
 
-Reemplaza una toma grabada dentro de un PCM WAV y conserva el resto del archivo byte por byte. El resultado tiene la misma cantidad de sample frames de audio y la misma longitud de archivo. Cada sample frame reúne una muestra de todos los canales en un mismo instante.
+Reemplaza parte de un PCM WAV y conserva su duración y todos los bytes fuera del intervalo seleccionado. Un sample frame contiene una muestra de cada canal de audio en el mismo instante.
 
-Prueba el ejemplo después de instalar desde el directorio de origen:
+Instalación y prueba
+Requiere Python 3.11 o posterior. Instala en un entorno virtual con `python -m pip install .` desde el directorio de código fuente, o con `python -m pip install ./FILE.whl` si descargaste un wheel. El generador de ejemplos está en el archivo de código fuente y en el repositorio.
+
   python examples/make_demo.py demo
   wav-slot patch demo/master.wav demo/pickup.wav -o demo/final.wav --frames 12345 23456
   wav-slot verify demo/master.wav demo/final.wav --frames 12345 23456
 
-Usa --seconds START END para indicar el tiempo en decimales, o --frames START END para especificar posiciones exactas de sample frame. La posición final de sample frame queda fuera del intervalo. Los WAV de entrada deben tener formatos PCM enteros coincidentes. De forma predeterminada, la toma de reemplazo debe tener exactamente la misma duración. Usa --fit pad para una toma más corta o --fit trim para una más larga. Las fundiciones opcionales se mantienen dentro del intervalo seleccionado.
+Usa tu propio audio
+Ejecuta `wav-slot info FILE` con ambos archivos de entrada. Usa formatos PCM enteros coincidentes para el master y el pickup. El sample frame final no está incluido. `--seconds START END` también acepta tiempo decimal. Usa `--fit pad` para una toma más corta o `--fit trim` para una más larga. Las fundiciones solicitadas se mantienen dentro del intervalo. Usa `--force` solo para reemplazar un archivo de salida existente. No modifiques los archivos de entrada durante la operación.
 
-Consulta README.txt para la instalación, los formatos compatibles y los detalles del informe.
+La verificación compara los bytes fuera del intervalo seleccionado, incluidos los metadatos WAV. Escucha la toma de reemplazo por separado para evaluar la edición. Revisa los metadatos antes de compartir el resultado.

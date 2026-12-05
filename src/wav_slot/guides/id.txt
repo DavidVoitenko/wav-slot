@@ -1,12 +1,18 @@
 WAV Slot
+========
 
-Ganti bagian rekaman di dalam PCM WAV sambil mempertahankan bagian file lainnya byte demi byte. Hasilnya memiliki jumlah sample frame dan panjang file yang sama. Setiap sample frame berisi satu sampel dari setiap kanal yang diambil pada saat yang sama.
+Ganti sebagian WAV PCM sambil mempertahankan durasinya dan setiap byte di luar interval yang dipilih. Satu frame sampel memuat satu sampel dari setiap kanal audio pada waktu yang sama.
 
-Coba contoh setelah menginstal dari direktori sumber:
+Instal dan coba
+---------------
+Memerlukan Python 3.11 atau yang lebih baru. Instal di lingkungan virtual dengan `python -m pip install .` dari direktori sumber, atau `python -m pip install ./FILE.whl` untuk wheel yang diunduh. Generator contoh tersedia di arsip sumber dan repositori.
+
   python examples/make_demo.py demo
   wav-slot patch demo/master.wav demo/pickup.wav -o demo/final.wav --frames 12345 23456
   wav-slot verify demo/master.wav demo/final.wav --frames 12345 23456
 
-Gunakan --seconds START END untuk waktu desimal, atau --frames START END untuk posisi sample frame yang tepat. Frame akhir tidak termasuk dalam rentang. Format integer PCM pada file WAV masukan harus cocok. Secara default, rekaman pengganti harus memiliki panjang yang persis sama. Gunakan --fit pad untuk rekaman yang lebih pendek atau --fit trim untuk yang lebih panjang. Fade opsional tetap berada di dalam jendela yang dipilih.
+Gunakan audio Anda sendiri
+--------------------------
+Jalankan `wav-slot info FILE` pada kedua input. Gunakan format integer PCM yang sama untuk master dan pickup. Frame akhir tidak termasuk dalam interval. `--seconds START END` juga menerima waktu desimal. Gunakan `--fit pad` untuk take yang lebih pendek atau `--fit trim` untuk take yang lebih panjang. Fade yang diminta tetap berada di dalam interval. Gunakan `--force` hanya untuk mengganti output yang sudah ada. Jangan ubah input selama operasi berlangsung.
 
-Lihat README.txt untuk petunjuk instalasi, format yang didukung, dan detail laporan.
+Verifikasi membandingkan byte di luar interval yang dipilih, termasuk metadata WAV. Dengarkan bagian pengganti secara terpisah untuk menilai edit. Tinjau metadata sebelum membagikan hasil.

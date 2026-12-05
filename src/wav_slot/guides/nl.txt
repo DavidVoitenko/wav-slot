@@ -1,12 +1,18 @@
-WAV Slot
+WAV-slot
+========
 
-Vervang een opgenomen passage in een PCM WAV en behoud de rest van het bestand byte voor byte. Het resultaat heeft hetzelfde aantal audio-sampleframes en dezelfde bestandslengte. Elk sampleframe bevat op hetzelfde moment één sample van elk kanaal.
+Vervang een deel van een PCM-WAV-bestand met behoud van de duur en alle bytes buiten het geselecteerde interval. Een sampleframe bevat op hetzelfde moment één sample van elk audiokanaal.
 
-Probeer het voorbeeld nadat je de installatie vanuit de bronmap hebt uitgevoerd:
+Installeren en proberen
+-----------------------
+Vereist Python 3.11 of hoger. Installeer in een virtuele omgeving met `python -m pip install .` vanuit de bronmap, of met `python -m pip install ./FILE.whl` voor een gedownloade wheel. De voorbeeldgenerator staat in het bronarchief en de repository.
+
   python examples/make_demo.py demo
   wav-slot patch demo/master.wav demo/pickup.wav -o demo/final.wav --frames 12345 23456
   wav-slot verify demo/master.wav demo/final.wav --frames 12345 23456
 
-Gebruik --seconds START END voor decimale tijd of --frames START END voor exacte sampleframeposities. De eindpositie van het sampleframe valt buiten het bereik. De invoer-WAV-bestanden moeten overeenkomende integer-PCM-indelingen hebben. Standaard moet de vervangende opname exact even lang zijn. Gebruik --fit pad voor een kortere opname of --fit trim voor een langere. Optionele fades blijven binnen het geselecteerde bereik.
+Je eigen audio gebruiken
+------------------------
+Voer `wav-slot info FILE` uit op beide invoerbestanden. Gebruik compatibele integer-PCM-indelingen voor de master en de pickup. Het eindframe is exclusief. `--seconds START END` accepteert ook decimale tijden. Gebruik `--fit pad` voor een kortere opname of `--fit trim` voor een langere opname. De gevraagde fades blijven binnen het interval. Gebruik `--force` alleen om een bestaande uitvoer te vervangen. Wijzig de invoerbestanden niet tijdens de bewerking.
 
-Zie README.txt voor installatie, ondersteunde indelingen en rapportdetails.
+De verificatie vergelijkt bytes buiten het geselecteerde interval, inclusief WAV-metadata. Beluister de vervanging afzonderlijk om de bewerking te beoordelen. Controleer de metadata voordat je het resultaat deelt.
