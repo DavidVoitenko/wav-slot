@@ -1,0 +1,12 @@
+WAV Slot
+
+Replace a recorded line inside a PCM WAV while keeping the rest of the file byte for byte. The result has the same sample frame count and file length. A sample frame contains one sample from every channel.
+
+Try the sample after installing from the source directory:
+  python examples/make_demo.py demo
+  wav-slot patch demo/master.wav demo/pickup.wav -o demo/final.wav --frames 12345 23456
+  wav-slot verify demo/master.wav demo/final.wav --frames 12345 23456
+
+Use --seconds START END for decimal time, or --frames START END for exact frame positions. The end frame is exclusive. The input WAVs must have matching integer PCM formats. The default requires a replacement of exactly the same length. Use --fit pad for a shorter take or --fit trim for a longer one. Optional fades stay inside the selected window.
+
+See README.txt for installation, supported formats, and report details.

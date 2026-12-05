@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wav-slot"
+dynamic = ["version"]
+description = "Replace a PCM WAV interval while preserving the original file outside it"
+readme = "README.txt"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Davyd Voitenko"}]
+
+[project.scripts]
+wav-slot = "wav_slot.cli:main"
+
+[project.urls]
+Repository = "https://github.com/DavidVoitenko/wav-slot"
+
+[tool.setuptools.dynamic]
+version = {attr = "wav_slot.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false
+
+[tool.setuptools.package-data]
+"wav_slot.guides" = ["*.txt"]

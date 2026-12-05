@@ -1,0 +1,12 @@
+WAV Slot
+
+Ersetze eine aufgenommene Passage in einer PCM-WAV-Datei und behalte den Rest der Datei Byte für Byte unverändert bei. Das Ergebnis hat dieselbe Anzahl an Sample-Frames und dieselbe Dateilänge. Ein Sample-Frame enthält zum selben Zeitpunkt je ein Sample aus jedem Kanal.
+
+Probiere das Beispiel nach der Installation aus dem Quellverzeichnis aus:
+  python examples/make_demo.py demo
+  wav-slot patch demo/master.wav demo/pickup.wav -o demo/final.wav --frames 12345 23456
+  wav-slot verify demo/master.wav demo/final.wav --frames 12345 23456
+
+Verwende --seconds START END für Dezimalzeitangaben oder --frames START END für genaue Sample-Frame-Positionen. Die Endposition des Sample-Frames liegt außerhalb des Intervalls. Die Eingabe-WAVs müssen übereinstimmende Integer-PCM-Formate haben. Standardmäßig muss die Ersatzaufnahme exakt gleich lang sein. Verwende --fit pad für eine kürzere Aufnahme oder --fit trim für eine längere. Optionale Überblendungen bleiben innerhalb des ausgewählten Bereichs.
+
+Installationsanleitung, unterstützte Formate und Berichtdetails findest du in README.txt.

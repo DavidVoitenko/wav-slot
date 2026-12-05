@@ -1,0 +1,12 @@
+WAV Slot
+
+Ganti bagian rekaman di dalam PCM WAV sambil mempertahankan bagian file lainnya byte demi byte. Hasilnya memiliki jumlah sample frame dan panjang file yang sama. Setiap sample frame berisi satu sampel dari setiap kanal yang diambil pada saat yang sama.
+
+Coba contoh setelah menginstal dari direktori sumber:
+  python examples/make_demo.py demo
+  wav-slot patch demo/master.wav demo/pickup.wav -o demo/final.wav --frames 12345 23456
+  wav-slot verify demo/master.wav demo/final.wav --frames 12345 23456
+
+Gunakan --seconds START END untuk waktu desimal, atau --frames START END untuk posisi sample frame yang tepat. Frame akhir tidak termasuk dalam rentang. Format integer PCM pada file WAV masukan harus cocok. Secara default, rekaman pengganti harus memiliki panjang yang persis sama. Gunakan --fit pad untuk rekaman yang lebih pendek atau --fit trim untuk yang lebih panjang. Fade opsional tetap berada di dalam jendela yang dipilih.
+
+Lihat README.txt untuk petunjuk instalasi, format yang didukung, dan detail laporan.

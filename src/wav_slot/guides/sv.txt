@@ -1,0 +1,12 @@
+WAV Slot
+
+Ersätt en inspelad del i en PCM WAV och behåll resten av filen byte för byte. Resultatet har samma antal ljud-sample frames och samma fillängd. Varje sample frame samlar ett sampel från alla kanaler vid samma tidpunkt.
+
+Prova exemplet efter installation från källkatalogen:
+  python examples/make_demo.py demo
+  wav-slot patch demo/master.wav demo/pickup.wav -o demo/final.wav --frames 12345 23456
+  wav-slot verify demo/master.wav demo/final.wav --frames 12345 23456
+
+Använd --seconds START END för decimaltid eller --frames START END för exakta sample frame-positioner. Slutpositionen för sample frame ligger utanför intervallet. Indatafilerna i WAV-format måste ha matchande heltals-PCM-format. Som standard måste ersättningsinspelningen ha exakt samma längd. Använd --fit pad för en kortare tagning eller --fit trim för en längre. Valfria toningar hålls inom det valda intervallet.
+
+Se README.txt för installation, format som stöds och rapportdetaljer.

@@ -1,0 +1,12 @@
+WAV Slot
+
+Sostituisci una ripresa registrata all’interno di un PCM WAV mantenendo invariato, byte per byte, il resto del file. Il risultato ha lo stesso numero di sample frame audio e la stessa durata del file. Ogni sample frame riunisce un campione di tutti i canali nello stesso istante.
+
+Prova l’esempio dopo l’installazione dalla directory sorgente:
+  python examples/make_demo.py demo
+  wav-slot patch demo/master.wav demo/pickup.wav -o demo/final.wav --frames 12345 23456
+  wav-slot verify demo/master.wav demo/final.wav --frames 12345 23456
+
+Usa --seconds START END per indicare il tempo in forma decimale oppure --frames START END per posizioni esatte di sample frame. La posizione finale di sample frame è esclusa dall’intervallo. I WAV di input devono avere formati PCM interi corrispondenti. Per impostazione predefinita, la ripresa sostitutiva deve avere esattamente la stessa durata. Usa --fit pad per una ripresa più breve o --fit trim per una più lunga. Le dissolvenze facoltative restano all’interno dell’intervallo selezionato.
+
+Consulta README.txt per l’installazione, i formati supportati e i dettagli del rapporto.

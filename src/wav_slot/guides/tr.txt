@@ -1,0 +1,12 @@
+WAV Slot
+
+Dosyanın geri kalanını bayt bayt aynı tutarak PCM WAV içindeki kayıtlı bir konuşma satırını değiştirin. Sonuçta sample frame sayısı ve dosya uzunluğu aynı kalır. Her sample frame, tüm kanallardan aynı anda alınan birer örnek içerir.
+
+Kaynak dizinden kurduktan sonra örneği deneyin:
+  python examples/make_demo.py demo
+  wav-slot patch demo/master.wav demo/pickup.wav -o demo/final.wav --frames 12345 23456
+  wav-slot verify demo/master.wav demo/final.wav --frames 12345 23456
+
+Ondalık zaman için --seconds START END, kesin sample frame konumları için --frames START END kullanın. Bitiş frame'i aralığa dahil değildir. Girdi WAV dosyalarının integer PCM biçimleri eşleşmelidir. Varsayılan olarak yeni kayıt tam olarak aynı uzunlukta olmalıdır. Daha kısa kayıt için --fit pad, daha uzun kayıt için --fit trim kullanın. İsteğe bağlı fade'ler seçilen pencerenin içinde kalır.
+
+Kurulum, desteklenen biçimler ve rapor ayrıntıları için README.txt dosyasına bakın.

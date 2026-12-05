@@ -1,0 +1,12 @@
+WAV Slot
+
+Zastąp nagraną kwestię wewnątrz pliku PCM WAV, zachowując pozostałą część pliku bajt w bajt. Wynik ma taką samą liczbę sample frame i tę samą długość pliku. Każdy sample frame zawiera po jednej próbce z każdego kanału, pobranej w tej samej chwili.
+
+Po instalacji z katalogu źródłowego wypróbuj przykład:
+  python examples/make_demo.py demo
+  wav-slot patch demo/master.wav demo/pickup.wav -o demo/final.wav --frames 12345 23456
+  wav-slot verify demo/master.wav demo/final.wav --frames 12345 23456
+
+Użyj --seconds START END, aby podać czas dziesiętnie, albo --frames START END, aby wskazać dokładne pozycje sample frame. Końcowa klatka nie należy do zakresu. Pliki wejściowe WAV muszą mieć zgodne formaty PCM z próbkami całkowitoliczbowymi. Domyślnie nagranie zastępcze musi mieć dokładnie taką samą długość. Użyj --fit pad dla krótszego nagrania lub --fit trim dla dłuższego. Opcjonalne wyciszenia pozostają w obrębie wybranego zakresu.
+
+Instrukcje instalacji, obsługiwane formaty i szczegóły raportu znajdziesz w README.txt.

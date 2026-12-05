@@ -1,0 +1,12 @@
+WAV Slot
+
+PCM WAV के भीतर रिकॉर्ड की गई पंक्ति बदलें और फ़ाइल के बाकी हिस्से को बाइट-दर-बाइट वैसा ही रखें। परिणाम में sample frame की संख्या और फ़ाइल की लंबाई समान रहती है। हर sample frame में सभी चैनलों का एक-एक सैंपल एक ही क्षण का होता है।
+
+सोर्स डायरेक्टरी से इंस्टॉल करने के बाद नमूना आज़माएँ:
+  python examples/make_demo.py demo
+  wav-slot patch demo/master.wav demo/pickup.wav -o demo/final.wav --frames 12345 23456
+  wav-slot verify demo/master.wav demo/final.wav --frames 12345 23456
+
+दशमलव समय के लिए --seconds START END, या सटीक sample frame positions के लिए --frames START END इस्तेमाल करें। अंतिम frame सीमा में शामिल नहीं होता। इनपुट WAV फ़ाइलों के integer PCM फ़ॉर्मैट समान होने चाहिए। डिफ़ॉल्ट रूप से बदली जाने वाली रिकॉर्डिंग की लंबाई ठीक उतनी ही होनी चाहिए। छोटी रिकॉर्डिंग के लिए --fit pad और लंबी रिकॉर्डिंग के लिए --fit trim इस्तेमाल करें। वैकल्पिक fades चुनी गई विंडो के भीतर रहते हैं।
+
+इंस्टॉलेशन, समर्थित फ़ॉर्मैट और रिपोर्ट के विवरण के लिए README.txt देखें।

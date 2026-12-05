@@ -1,0 +1,12 @@
+WAV Slot
+
+Vervang een opgenomen passage in een PCM WAV en behoud de rest van het bestand byte voor byte. Het resultaat heeft hetzelfde aantal audio-sampleframes en dezelfde bestandslengte. Elk sampleframe bevat op hetzelfde moment één sample van elk kanaal.
+
+Probeer het voorbeeld nadat je de installatie vanuit de bronmap hebt uitgevoerd:
+  python examples/make_demo.py demo
+  wav-slot patch demo/master.wav demo/pickup.wav -o demo/final.wav --frames 12345 23456
+  wav-slot verify demo/master.wav demo/final.wav --frames 12345 23456
+
+Gebruik --seconds START END voor decimale tijd of --frames START END voor exacte sampleframeposities. De eindpositie van het sampleframe valt buiten het bereik. De invoer-WAV-bestanden moeten overeenkomende integer-PCM-indelingen hebben. Standaard moet de vervangende opname exact even lang zijn. Gebruik --fit pad voor een kortere opname of --fit trim voor een langere. Optionele fades blijven binnen het geselecteerde bereik.
+
+Zie README.txt voor installatie, ondersteunde indelingen en rapportdetails.
