@@ -1,0 +1,43 @@
+name: Report a problem
+description: Report a reproducible problem with WAV Slot.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Remove credentials, private paths and personal files before posting. Reports in any language are welcome.
+        Use synthetic WAV samples. Include the sample rate and the start and end audio frames.
+  - type: input
+    id: version
+    attributes:
+      label: Version and installation method
+      description: Include the release version and how you installed it.
+      placeholder: Version from the release page, installed from an archive
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and runtime
+      placeholder: "macOS arm64, Python 3.13"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the command or actions and a small synthetic example.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result
+      description: Describe what you expected and what actually happened.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Relevant output
+      description: Paste only the relevant lines after removing secrets and private data.
+      render: text
