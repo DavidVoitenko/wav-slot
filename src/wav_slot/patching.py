@@ -110,18 +110,21 @@ def _publish_new(staged: Path, output: Path) -> None:
     # Filesystems without hard links can still create an exclusive output.
     with staged.open("rb") as source:
         size = os.fstat(source.fileno()).st_size
-        result = output.open("xb")
+        fd = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         created = None
         try:
-            with result:
-                created = os.fstat(result.fileno())
-                entry = output.lstat()
-                _copy(source, result, size)
-                result.flush()
-                if not stat.S_ISREG(entry.st_mode) or not os.path.samestat(
-                    entry, output.lstat()
-                ):
-                    raise OSError(f"Output changed while processing WAV: {output}")
+            try:
+                created = os.fstat(fd)
+                with os.fdopen(fd, "wb", closefd=False) as result:
+                    entry = output.lstat()
+                    _copy(source, result, size)
+                    result.flush()
+                    if not stat.S_ISREG(entry.st_mode) or not os.path.samestat(
+                        entry, output.lstat()
+                    ):
+                        raise OSError(f"Output changed while processing WAV: {output}")
+            finally:
+                os.close(fd)
         except BaseException:
             if created is not None and created.st_ino:
                 try:

@@ -50,14 +50,18 @@ existing output file. On a filesystem without hard links, a new destination
 is created exclusively and copied from a staged result. Use that result after
 the command exits successfully.
 
+WAV Slot requests owner-only access for new files. On filesystems without
+POSIX permissions, access depends on the system and mount settings.
+
 Reports and verification
 ------------------------
 The commands print JSON. The verify command checks file length, frame layout,
-and exact bytes before and after the slot, including RIFF chunks. It does not
-judge whether the pickup sounds right or check if the replacement was correct
-inside the slot. Derived metadata, such as a stored loudness measurement, is
-copied as-is. Exit status is 0 for success, 1 for a verification mismatch, and
-2 for an invalid command or input.
+and exact bytes before and after the slot, including embedded metadata in
+RIFF chunks that audio players may hide. WAV Slot copies that metadata as-is
+to preserve the bytes outside the slot. Review metadata such as comments or
+stored loudness measurements before sharing a patched WAV. Use playback to
+review the replacement inside the slot. Exit status is 0 for success, 1 for a
+verification mismatch, and 2 for an invalid command or input.
 
 Run wav-slot guide ru for the Russian guide. Available languages are en, ru, uk,
 es, pt, de, fr, it, pl, nl, sv, tr, hi, fil, id.
@@ -65,3 +69,6 @@ Run python -m unittest discover -s tests for offline tests.
 
 Based on the author's workflow for replacing a line in a finished narration.
 MIT license. Published by Davyd Voitenko.
+
+The GitHub Actions python-source artifact is the distribution tarball. Its
+filesystem ownership and timestamps are normalized before upload.

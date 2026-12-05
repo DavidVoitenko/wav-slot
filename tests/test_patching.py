@@ -1,5 +1,6 @@
 import errno
 import os
+import stat
 import struct
 import tempfile
 import unittest
@@ -326,7 +327,15 @@ class PatchTests(unittest.TestCase):
                 with mock(
                     "wav_slot.patching.os.link", side_effect=no_hardlinks
                 ) as link:
-                    patch(self.source, self.replacement, self.output, 1, 3, force=force)
+                    previous_umask = os.umask(0o022)
+                    try:
+                        patch(
+                            self.source, self.replacement, self.output, 1, 3, force=force
+                        )
+                    finally:
+                        os.umask(previous_umask)
+                if os.name == "posix":
+                    self.assertEqual(stat.S_IMODE(self.output.stat().st_mode), 0o600)
                 self.assertEqual(link.call_count, int(not force))
                 offset = self.data_offset() + 4
                 self.assertEqual(
@@ -363,7 +372,7 @@ class PatchTests(unittest.TestCase):
         real_copy = patching._copy
 
         def copy_and_replace(source, output, size):
-            if Path(output.name) == self.output:
+            if Path(source.name) not in (self.source, self.replacement):
                 self.output.unlink()
                 self.output.write_bytes(b"another writer")
             real_copy(source, output, size)
@@ -385,7 +394,7 @@ class PatchTests(unittest.TestCase):
         real_copy = patching._copy
 
         def fail_final_copy(source, output, size):
-            if Path(output.name) == self.output:
+            if Path(source.name) not in (self.source, self.replacement):
                 output.write(b"incomplete")
                 raise OSError(errno.ENOSPC, "disk full")
             real_copy(source, output, size)
@@ -398,6 +407,26 @@ class PatchTests(unittest.TestCase):
         ):
             with self.assertRaisesRegex(OSError, "disk full"):
                 patch(self.source, self.replacement, self.output, 1, 3)
+        self.assertCountEqual(self.directory.iterdir(), [self.source, self.replacement])
+
+    def test_failed_output_stream_creation_closes_descriptor_and_removes_file(self):
+        self.source.write_bytes(_wav(bytes(24)))
+        self.replacement.write_bytes(_wav(bytes(8)))
+
+        with (
+            mock("wav_slot.patching.os.link", side_effect=OSError(errno.ENOTSUP, "")),
+            mock(
+                "wav_slot.patching.os.fdopen",
+                side_effect=OSError(errno.EMFILE, "cannot create stream"),
+            ) as fdopen,
+            self.assertRaisesRegex(OSError, "cannot create stream"),
+        ):
+            patch(self.source, self.replacement, self.output, 1, 3)
+
+        fd = fdopen.call_args.args[0]
+        with self.assertRaises(OSError) as error:
+            os.fstat(fd)
+        self.assertEqual(error.exception.errno, errno.EBADF)
         self.assertCountEqual(self.directory.iterdir(), [self.source, self.replacement])
 
     def test_verify_detects_external_edit_even_in_a_trailing_metadata_chunk(self):
