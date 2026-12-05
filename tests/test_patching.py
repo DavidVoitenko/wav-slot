@@ -4,6 +4,7 @@ import struct
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch as mock
 
 from wav_slot import patching
@@ -34,6 +35,20 @@ def _wav(data, *, rate=48000, width=2, channels=2, metadata=False):
 def _samples(values, width):
     return b"".join(
         value.to_bytes(width, "little", signed=width != 1) for value in values
+    )
+
+
+_real_fstat = os.fstat
+
+
+def _different_handle_stat(fd):
+    info = _real_fstat(fd)
+    return SimpleNamespace(
+        st_dev=info.st_dev + 1,
+        st_ino=info.st_ino + 1,
+        st_size=info.st_size,
+        st_mtime_ns=info.st_mtime_ns,
+        st_ctime_ns=info.st_ctime_ns + 1,
     )
 
 
@@ -250,6 +265,15 @@ class PatchTests(unittest.TestCase):
             self.directory.iterdir(), [self.source, self.replacement, self.output]
         )
 
+    def test_patch_and_verify_when_handle_and_path_statistics_differ(self):
+        self.source.write_bytes(_wav(bytes(24)))
+        self.replacement.write_bytes(_wav(bytes(range(8))))
+        with mock("wav_slot.patching.os.fstat", side_effect=_different_handle_stat):
+            with self.assertRaisesRegex(ValueError, "different file"):
+                patch(self.source, self.replacement, self.source, 1, 3, force=True)
+            patch(self.source, self.replacement, self.output, 1, 3)
+            self.assertTrue(verify_outside(self.source, self.output, 1, 3)["ok"])
+
     def test_exclusive_copy_when_filesystem_does_not_support_hard_links(self):
         source_data = _wav(bytes(24))
         replacement_data = _wav(bytes(range(8)))
@@ -298,10 +322,13 @@ class PatchTests(unittest.TestCase):
             real_copy(source, output, size)
 
         no_hardlinks = OSError(errno.ENOTSUP, "hard links unsupported")
-        with mock("wav_slot.patching.os.link", side_effect=no_hardlinks):
-            with mock("wav_slot.patching._copy", side_effect=fail_final_copy):
-                with self.assertRaisesRegex(OSError, "disk full"):
-                    patch(self.source, self.replacement, self.output, 1, 3)
+        with (
+            mock("wav_slot.patching.os.link", side_effect=no_hardlinks),
+            mock("wav_slot.patching.os.fstat", side_effect=_different_handle_stat),
+            mock("wav_slot.patching._copy", side_effect=fail_final_copy),
+        ):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                patch(self.source, self.replacement, self.output, 1, 3)
         self.assertCountEqual(self.directory.iterdir(), [self.source, self.replacement])
 
     def test_verify_detects_external_edit_even_in_a_trailing_metadata_chunk(self):

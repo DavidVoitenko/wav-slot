@@ -2,6 +2,7 @@
 
 import errno
 import os
+import stat
 import tempfile
 from pathlib import Path
 from typing import BinaryIO
@@ -53,10 +54,16 @@ def _path_snapshot(path: Path) -> tuple[int, int, int, int, int] | None:
         return None
 
 
-def _check_input(path: Path, stream: BinaryIO, original: tuple[int, ...]) -> None:
+def _check_input(
+    path: Path,
+    stream: BinaryIO,
+    original_handle: tuple[int, ...],
+    original_path: tuple[int, ...],
+) -> None:
+    # Windows may report different file IDs or times for stat(path) and fstat().
     if (
-        _snapshot(os.fstat(stream.fileno())) != original
-        or _path_snapshot(path) != original
+        _snapshot(os.fstat(stream.fileno())) != original_handle
+        or _path_snapshot(path) != original_path
     ):
         raise OSError(f"Input changed while processing WAV: {path}")
 
@@ -90,18 +97,28 @@ def _publish_new(staged: Path, output: Path) -> None:
     with staged.open("rb") as source:
         size = os.fstat(source.fileno()).st_size
         result = output.open("xb")
-        created = os.fstat(result.fileno())
+        created = None
         try:
             with result:
+                created = os.fstat(result.fileno())
                 _copy(source, result, size)
         except BaseException:
-            try:
-                current = output.lstat()
-            except FileNotFoundError:
-                pass
-            else:
-                if os.path.samestat(created, current):
-                    output.unlink(missing_ok=True)
+            if created is not None and created.st_ino:
+                try:
+                    entry = output.lstat()
+                    if stat.S_ISREG(entry.st_mode):
+                        with output.open("rb") as current:
+                            same_handle = os.path.samestat(
+                                created, os.fstat(current.fileno())
+                            )
+                        if (
+                            same_handle
+                            and entry.st_ino
+                            and os.path.samestat(entry, output.lstat())
+                        ):
+                            output.unlink(missing_ok=True)
+                except FileNotFoundError:
+                    pass
             raise
 
 
@@ -197,6 +214,8 @@ def patch(
     if not isinstance(fade_frames, int) or fade_frames < 0:
         raise ValueError("fade_frames must be a nonnegative integer")
 
+    source_path_stat = _snapshot(source.stat())
+    replacement_path_stat = _snapshot(replacement.stat())
     with source.open("rb") as original, replacement.open("rb") as inserted:
         source_stat = _snapshot(os.fstat(original.fileno()))
         replacement_stat = _snapshot(os.fstat(inserted.fileno()))
@@ -223,7 +242,9 @@ def patch(
         max_fade = slot // 2 if has_left and has_right else slot
         fade_in = min(fade_frames, max_fade) if has_left else 0
         fade_out = min(fade_frames, max_fade) if has_right else 0
-        target_stat = _check_output(output, source_stat, replacement_stat, force)
+        target_stat = _check_output(
+            output, source_path_stat, replacement_path_stat, force
+        )
         staging = tempfile.NamedTemporaryFile(dir=output.parent, delete=False)
         temp_path = Path(staging.name)
         try:
@@ -243,10 +264,10 @@ def patch(
                 )
                 original.seek(end)
                 _copy(original, staging, source_info.file_size - end)
-            _check_input(source, original, source_stat)
-            _check_input(replacement, inserted, replacement_stat)
+            _check_input(source, original, source_stat, source_path_stat)
+            _check_input(replacement, inserted, replacement_stat, replacement_path_stat)
             if (
-                _check_output(output, source_stat, replacement_stat, force)
+                _check_output(output, source_path_stat, replacement_path_stat, force)
                 != target_stat
             ):
                 raise OSError(f"Output changed while processing WAV: {output}")
@@ -296,6 +317,8 @@ def verify_outside(
     source: Path, output: Path, start_frame: int, end_frame: int
 ) -> dict:
     """Check all bytes outside the slot, including RIFF headers, padding, and metadata."""
+    source_path_stat = _snapshot(source.stat())
+    output_path_stat = _snapshot(output.stat())
     with source.open("rb") as original, output.open("rb") as result:
         source_stat = _snapshot(os.fstat(original.fileno()))
         output_stat = _snapshot(os.fstat(result.fileno()))
@@ -317,8 +340,8 @@ def verify_outside(
             suffix_difference = _compare_range(original, result, end, suffix)
             if difference is None:
                 difference = suffix_difference
-        _check_input(source, original, source_stat)
-        _check_input(output, result, output_stat)
+        _check_input(source, original, source_stat, source_path_stat)
+        _check_input(output, result, output_stat, output_path_stat)
 
     return {
         "ok": same_layout and difference is None,
