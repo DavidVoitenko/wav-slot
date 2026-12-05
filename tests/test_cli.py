@@ -1,12 +1,18 @@
 import io
 import json
+import os
 import runpy
+import subprocess
+import sys
 import tempfile
 import unittest
+import wave
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch as mock
 
 from wav_slot.cli import main
+from wav_slot.patching import patch, verify_outside
 from wav_slot.riff import inspect
 
 LANGUAGES = "en ru uk es pt de fr it pl nl sv tr hi fil id".split()
@@ -71,6 +77,60 @@ class CliTests(unittest.TestCase):
                 (json.loads(report)["start_frame"], json.loads(report)["end_frame"]),
                 (12_345, 23_456),
             )
+
+    def test_seconds_are_resolved_against_the_source_used_by_each_command(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, replacement, output = (
+                root / name for name in ("source.wav", "replacement.wav", "output.wav")
+            )
+
+            def write_wav(path, rate, samples):
+                with wave.open(str(path), "wb") as writer:
+                    writer.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+                    writer.writeframes(samples)
+
+            def switch_to_actual_source(command):
+                def run(*args, **kwargs):
+                    write_wav(source, 16_000, bytes(16))
+                    return command(*args, **kwargs)
+
+                return run
+
+            write_wav(source, 8_000, bytes(16))
+            write_wav(replacement, 16_000, b"\x01\x00" * 4)
+            seconds = ("--seconds", "0.000125", "0.000375")
+            with mock("wav_slot.cli.patch", side_effect=switch_to_actual_source(patch)):
+                code, report = self.run_command(
+                    "patch", source, replacement, "-o", output, "--fit", "trim", *seconds
+                )
+            self.assertEqual(code, 0)
+            report = json.loads(report)
+            self.assertEqual((report["start_frame"], report["end_frame"]), (2, 6))
+            self.assertEqual(report["trim_frames"], 0)
+
+            write_wav(source, 8_000, bytes(16))
+            with mock(
+                "wav_slot.cli.verify_outside",
+                side_effect=switch_to_actual_source(verify_outside),
+            ):
+                code, report = self.run_command("verify", source, output, *seconds)
+            self.assertEqual(code, 0)
+            self.assertTrue(json.loads(report)["ok"])
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "requires POSIX named pipes")
+    def test_named_pipe_input_fails_without_waiting_for_a_writer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            pipe = Path(directory) / "input.wav"
+            os.mkfifo(pipe)
+            result = subprocess.run(
+                [sys.executable, "-m", "wav_slot", "info", str(pipe)],
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("regular file", result.stderr)
 
     def test_all_guides_use_the_shipped_commands(self):
         for language in LANGUAGES:

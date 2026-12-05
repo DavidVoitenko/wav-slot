@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import os
+import stat
 from dataclasses import dataclass
 from io import SEEK_END
+from pathlib import Path
 from struct import Struct
 from typing import BinaryIO
 
@@ -33,6 +36,22 @@ class WaveInfo:
     sample_rate: int
     sample_width: int
     channel_mask: int | None
+
+
+def open_wave(path: Path) -> BinaryIO:
+    """Open a regular WAV path without blocking on a named pipe."""
+
+    def open_regular(name: str, flags: int) -> int:
+        descriptor = os.open(name, flags | getattr(os, "O_NONBLOCK", 0))
+        try:
+            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                raise ValueError(f"WAV input must be a regular file: {path}")
+            return descriptor
+        except BaseException:
+            os.close(descriptor)
+            raise
+
+    return open(path, "rb", opener=open_regular)
 
 
 def _read_exact(stream: BinaryIO, size: int, field: str) -> bytes:

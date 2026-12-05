@@ -4,10 +4,11 @@ import errno
 import os
 import stat
 import tempfile
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import BinaryIO
 
-from .riff import WaveInfo, inspect, same_pcm
+from .riff import WaveInfo, inspect, open_wave, same_pcm
 
 _BLOCK_BYTES = 1024 * 1024
 _MISSING_LINK_SUPPORT = {
@@ -31,13 +32,26 @@ def _copy(source: BinaryIO, output: BinaryIO, size: int) -> None:
         size -= len(block)
 
 
-def _slot_offsets(info: WaveInfo, start_frame: int, end_frame: int) -> tuple[int, int]:
+def _slot_offsets(
+    info: WaveInfo, start_frame: int | Decimal, end_frame: int | Decimal
+) -> tuple[int, int, int, int]:
+    if isinstance(start_frame, Decimal) and isinstance(end_frame, Decimal):
+        if not all(time.is_finite() and time >= 0 for time in (start_frame, end_frame)):
+            raise ValueError("Time boundaries must be finite and nonnegative")
+        start_frame = int(
+            (start_frame * info.sample_rate).to_integral_value(rounding=ROUND_HALF_UP)
+        )
+        end_frame = int(
+            (end_frame * info.sample_rate).to_integral_value(rounding=ROUND_HALF_UP)
+        )
     if not isinstance(start_frame, int) or not isinstance(end_frame, int):
         raise ValueError("Frame boundaries must be integers")
     if not 0 <= start_frame < end_frame <= info.frames:
         raise ValueError(f"Expected 0 <= start_frame < end_frame <= {info.frames}")
     frame_bytes = info.channels * info.sample_width
     return (
+        start_frame,
+        end_frame,
         info.data_offset + start_frame * frame_bytes,
         info.data_offset + end_frame * frame_bytes,
     )
@@ -101,13 +115,19 @@ def _publish_new(staged: Path, output: Path) -> None:
         try:
             with result:
                 created = os.fstat(result.fileno())
+                entry = output.lstat()
                 _copy(source, result, size)
+                result.flush()
+                if not stat.S_ISREG(entry.st_mode) or not os.path.samestat(
+                    entry, output.lstat()
+                ):
+                    raise OSError(f"Output changed while processing WAV: {output}")
         except BaseException:
             if created is not None and created.st_ino:
                 try:
                     entry = output.lstat()
                     if stat.S_ISREG(entry.st_mode):
-                        with output.open("rb") as current:
+                        with open_wave(output) as current:
                             same_handle = os.path.samestat(
                                 created, os.fstat(current.fileno())
                             )
@@ -117,7 +137,7 @@ def _publish_new(staged: Path, output: Path) -> None:
                             and os.path.samestat(entry, output.lstat())
                         ):
                             output.unlink(missing_ok=True)
-                except FileNotFoundError:
+                except (OSError, ValueError):
                     pass
             raise
 
@@ -201,14 +221,14 @@ def patch(
     source: Path,
     replacement: Path,
     output: Path,
-    start_frame: int,
-    end_frame: int,
+    start_frame: int | Decimal,
+    end_frame: int | Decimal,
     *,
     fit: str = "exact",
     fade_frames: int = 0,
     force: bool = False,
 ) -> dict:
-    """Write a new WAV with the given zero-based, end-exclusive slot replaced."""
+    """Replace a zero-based, end-exclusive slot given as frames or Decimal seconds."""
     if fit not in ("exact", "pad", "trim"):
         raise ValueError("fit must be exact, pad, or trim")
     if not isinstance(fade_frames, int) or fade_frames < 0:
@@ -216,12 +236,14 @@ def patch(
 
     source_path_stat = _snapshot(source.stat())
     replacement_path_stat = _snapshot(replacement.stat())
-    with source.open("rb") as original, replacement.open("rb") as inserted:
+    with open_wave(source) as original, open_wave(replacement) as inserted:
         source_stat = _snapshot(os.fstat(original.fileno()))
         replacement_stat = _snapshot(os.fstat(inserted.fileno()))
         source_info = inspect(original)
         replacement_info = inspect(inserted)
-        start, end = _slot_offsets(source_info, start_frame, end_frame)
+        start_frame, end_frame, start, end = _slot_offsets(
+            source_info, start_frame, end_frame
+        )
         if not same_pcm(source_info, replacement_info):
             raise ValueError("Source and replacement must have the same PCM format")
 
@@ -264,6 +286,14 @@ def patch(
                 )
                 original.seek(end)
                 _copy(original, staging, source_info.file_size - end)
+                # Read afresh from the same handle. Filesystem timestamps can miss fast writes.
+                outside = ((0, start), (end, source_info.file_size - end))
+                with open(original.fileno(), "rb", closefd=False) as latest:
+                    if any(
+                        _compare_range(latest, staging, offset, length) is not None
+                        for offset, length in outside
+                    ):
+                        raise OSError(f"Input changed while processing WAV: {source}")
             _check_input(source, original, source_stat, source_path_stat)
             _check_input(replacement, inserted, replacement_stat, replacement_path_stat)
             if (
@@ -271,7 +301,7 @@ def patch(
                 != target_stat
             ):
                 raise OSError(f"Output changed while processing WAV: {output}")
-            if force:
+            if target_stat is not None:
                 os.replace(temp_path, output)
             else:
                 _publish_new(temp_path, output)
@@ -314,17 +344,17 @@ def _compare_range(
 
 
 def verify_outside(
-    source: Path, output: Path, start_frame: int, end_frame: int
+    source: Path, output: Path, start_frame: int | Decimal, end_frame: int | Decimal
 ) -> dict:
     """Check all bytes outside the slot, including RIFF headers, padding, and metadata."""
     source_path_stat = _snapshot(source.stat())
     output_path_stat = _snapshot(output.stat())
-    with source.open("rb") as original, output.open("rb") as result:
+    with open_wave(source) as original, open_wave(output) as result:
         source_stat = _snapshot(os.fstat(original.fileno()))
         output_stat = _snapshot(os.fstat(result.fileno()))
         source_info = inspect(original)
         output_info = inspect(result)
-        start, end = _slot_offsets(source_info, start_frame, end_frame)
+        _, _, start, end = _slot_offsets(source_info, start_frame, end_frame)
         same_layout = (
             source_info.file_size == output_info.file_size
             and source_info.data_offset == output_info.data_offset

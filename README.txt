@@ -36,6 +36,9 @@ The supported extensible PCM format uses all bits of the sample container.
 RF64, floating-point, compressed formats, and automatic resampling are outside
 this release's scope.
 
+Keep the input files unchanged while patch or verify is running. Patch checks
+the staged WAV against the master outside the slot before publishing it.
+
 The default fit requires exactly as many replacement frames as the selected
 interval. Use --fit pad to fill the end of a shorter replacement with silence,
 or --fit trim to take the first frames of a longer replacement. Fades blend

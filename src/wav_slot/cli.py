@@ -7,13 +7,13 @@ import json
 import re
 import sys
 from dataclasses import asdict
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from importlib.resources import files
 from pathlib import Path
 
 from . import __version__
 from .patching import patch, verify_outside
-from .riff import inspect
+from .riff import inspect, open_wave
 
 _LANGUAGES = tuple("en ru uk es pt de fr it pl nl sv tr hi fil id".split())
 _DECIMAL_SECONDS = re.compile(r"[0-9]{1,14}(?:\.[0-9]{1,12})?")
@@ -95,19 +95,6 @@ def _stdout(text: str) -> None:
         sys.stdout.write(text)
 
 
-def _range(args: argparse.Namespace) -> tuple[int, int]:
-    if args.frames is not None:
-        start, end = args.frames
-    else:
-        with args.source.open("rb") as source:
-            rate = inspect(source).sample_rate
-        start, end = (
-            int((time * rate).to_integral_value(rounding=ROUND_HALF_UP))
-            for time in args.seconds
-        )
-    return start, end
-
-
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
@@ -116,10 +103,10 @@ def main(argv: list[str] | None = None) -> int:
             _stdout(guide.read_text(encoding="utf-8"))
             return 0
         if args.command == "info":
-            with args.source.open("rb") as source:
+            with open_wave(args.source) as source:
                 report = asdict(inspect(source))
         else:
-            start, end = _range(args)
+            start, end = args.frames if args.frames is not None else args.seconds
             if args.command == "patch":
                 report = patch(
                     args.source,
@@ -136,10 +123,10 @@ def main(argv: list[str] | None = None) -> int:
         _stdout(json.dumps(report, indent=2) + "\n")
         return 1 if args.command == "verify" and not report["ok"] else 0
     except FileExistsError:
-        print(
-            "wav-slot: output already exists; use --force to replace it",
-            file=sys.stderr,
-        )
+        message = "wav-slot: output already exists"
+        if not getattr(args, "force", False):
+            message += ". Use --force to replace it"
+        print(message, file=sys.stderr)
         return 2
     except (OSError, ValueError, OverflowError) as exc:
         error = str(exc).encode("ascii", errors="backslashreplace").decode("ascii")

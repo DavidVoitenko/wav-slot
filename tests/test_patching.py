@@ -46,6 +46,7 @@ def _different_handle_stat(fd):
     return SimpleNamespace(
         st_dev=info.st_dev + 1,
         st_ino=info.st_ino + 1,
+        st_mode=info.st_mode,
         st_size=info.st_size,
         st_mtime_ns=info.st_mtime_ns,
         st_ctime_ns=info.st_ctime_ns + 1,
@@ -256,6 +257,11 @@ class PatchTests(unittest.TestCase):
             with self.source.open("r+b") as stream:
                 stream.seek(-2, os.SEEK_END)
                 stream.write(b"x")
+            changed = self.source.stat()
+            os.utime(
+                self.source,
+                ns=(changed.st_atime_ns, changed.st_mtime_ns + 2_000_000_000),
+            )
 
         with mock("wav_slot.patching._write_slot", side_effect=write_and_mutate):
             with self.assertRaisesRegex(OSError, "Input changed"):
@@ -264,6 +270,39 @@ class PatchTests(unittest.TestCase):
         self.assertCountEqual(
             self.directory.iterdir(), [self.source, self.replacement, self.output]
         )
+
+    def test_patch_rejects_staged_differences_even_when_timestamps_do_not_change(self):
+        original = _wav(bytes(24), metadata=True)
+        self.source.write_bytes(original)
+        self.replacement.write_bytes(_wav(bytes(8)))
+        self.output.write_bytes(b"existing output")
+        real_copy = patching._copy
+
+        def copy_and_mutate(source, output, size):
+            real_copy(source, output, size)
+            if source.tell() == len(original):
+                with self.source.open("r+b") as writer:
+                    writer.seek(changed_byte)
+                    writer.write(b"x")
+
+        def coarse_snapshot(info):
+            return info.st_dev, info.st_ino, info.st_size, 0, 0
+
+        for changed_byte in (self.data_offset(), len(original) - 2):
+            with self.subTest(changed_byte=changed_byte):
+                self.source.write_bytes(original)
+                with (
+                    mock("wav_slot.patching._copy", side_effect=copy_and_mutate),
+                    mock("wav_slot.patching._snapshot", side_effect=coarse_snapshot),
+                ):
+                    with self.assertRaisesRegex(OSError, "Input changed"):
+                        patch(
+                            self.source, self.replacement, self.output, 1, 3, force=True
+                        )
+                self.assertEqual(self.output.read_bytes(), b"existing output")
+                self.assertCountEqual(
+                    self.directory.iterdir(), [self.source, self.replacement, self.output]
+                )
 
     def test_patch_and_verify_when_handle_and_path_statistics_differ(self):
         self.source.write_bytes(_wav(bytes(24)))
@@ -282,6 +321,8 @@ class PatchTests(unittest.TestCase):
         no_hardlinks = OSError(errno.ENOTSUP, "hard links unsupported")
         for force in (False, True):
             with self.subTest(force=force):
+                if force:
+                    self.output.write_bytes(b"existing output")
                 with mock(
                     "wav_slot.patching.os.link", side_effect=no_hardlinks
                 ) as link:
@@ -302,8 +343,36 @@ class PatchTests(unittest.TestCase):
             output.write_bytes(b"another writer")
             raise OSError(errno.ENOTSUP, "hard links unsupported")
 
-        with mock("wav_slot.patching.os.link", side_effect=claim_output):
-            with self.assertRaises(FileExistsError):
+        for force in (False, True):
+            with self.subTest(force=force):
+                with mock("wav_slot.patching.os.link", side_effect=claim_output):
+                    with self.assertRaises(FileExistsError):
+                        patch(
+                            self.source, self.replacement, self.output, 1, 3, force=force
+                        )
+                self.assertEqual(self.output.read_bytes(), b"another writer")
+                self.assertCountEqual(
+                    self.directory.iterdir(), [self.source, self.replacement, self.output]
+                )
+                self.output.unlink()
+
+    @unittest.skipIf(os.name == "nt", "requires removing an open file")
+    def test_exclusive_copy_detects_replaced_output_before_reporting_success(self):
+        self.source.write_bytes(_wav(bytes(24)))
+        self.replacement.write_bytes(_wav(bytes(8)))
+        real_copy = patching._copy
+
+        def copy_and_replace(source, output, size):
+            if Path(output.name) == self.output:
+                self.output.unlink()
+                self.output.write_bytes(b"another writer")
+            real_copy(source, output, size)
+
+        with (
+            mock("wav_slot.patching.os.link", side_effect=OSError(errno.ENOTSUP, "")),
+            mock("wav_slot.patching._copy", side_effect=copy_and_replace),
+        ):
+            with self.assertRaisesRegex(OSError, "Output changed"):
                 patch(self.source, self.replacement, self.output, 1, 3)
         self.assertEqual(self.output.read_bytes(), b"another writer")
         self.assertCountEqual(
